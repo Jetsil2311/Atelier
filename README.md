@@ -18,7 +18,7 @@ Requiere Node 22.6 o más nuevo.
 | Variable | Dónde se usa |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | cliente y servidor |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | cliente y servidor (clave pública, protegida por RLS) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | cliente y servidor (clave pública, protegida por RLS). Si falta, se usa `NEXT_PUBLIC_SUPABASE_ANON_KEY` (la que crea la integración de Supabase en Vercel) |
 | `NEXT_PUBLIC_DEMO` | `1` salta el acceso y usa datos de muestra |
 | `GEMINI_API_KEY` | **solo servidor**: leer prendas y sugerir looks con IA (Google AI Studio). Nunca con prefijo `NEXT_PUBLIC_` |
 | `GEMINI_MODEL` | opcional; por defecto `gemini-3.5-flash-lite` |
