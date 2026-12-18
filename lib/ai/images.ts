@@ -24,6 +24,8 @@ export interface Garment {
   fabric: Fabric;
   /** Foto de referencia (base64), si la hay. */
   ref?: { data: string; mime: string } | null;
+  /** Descripción visual detallada que escribió Gemini al ver la foto real. */
+  detail?: string | null;
 }
 
 const KIND: Record<Category, string> = {
@@ -101,9 +103,11 @@ export async function studioPhoto(g: Garment): Promise<Buffer> {
     `Neatly steamed and styled: no wrinkles, lint or creases, but keep the fabric's real texture and drape.`,
     `${LIGHT}. Background: ${BACKDROP}.`,
   ];
+  // Mitad fija (cómo es la foto) y mitad escrita por Gemini al ver la prenda real (cómo es la prenda).
+  const item = g.detail ? `\nThe item, exactly as it really is: ${g.detail}` : "";
   const text = g.ref
-    ? `The reference image is a casual phone photo of one ${describe(g)}.\nCreate a professional product photograph of exactly this same item. It must be the same garment: preserve its exact colour, fabric texture, pattern, cut, length, proportions, stitching, buttons, zippers, hardware and every visible detail. Ignore the original background, lighting and anything else in the photo.\n${rules.join("\n")}`
-    : `Create a professional product photograph of one ${describe(g)}. Choose a simple, classic, realistic design for it.\n${rules.join("\n")}`;
+    ? `The reference image is a casual phone photo of one ${describe(g)}.${item}\nCreate a professional product photograph of exactly this same item. It must be the same garment: preserve its exact colour, fabric texture, pattern, cut, length, proportions, pockets, stitching, buttons, zippers, hardware and every visible detail. Do not redesign, simplify or restyle it. Ignore the original background, lighting and anything else in the photo.\n${rules.join("\n")}`
+    : `Create a professional product photograph of one ${describe(g)}.${item || " Choose a simple, classic, realistic design for it."}\n${rules.join("\n")}`;
   return generate([...(g.ref ? [{ type: "image" as const, data: g.ref.data, mime_type: g.ref.mime }] : []), { type: "text", text }], "1:1");
 }
 
@@ -124,7 +128,7 @@ export async function lookPhoto(pieces: (Garment & { slot: Category })[]): Promi
   const images: { type: "image"; data: string; mime_type: string }[] = [];
   const lines = sorted.map((p) => {
     const ref = p.ref && images.length < MAX_REFS ? (images.push({ type: "image", data: p.ref.data, mime_type: p.ref.mime }), images.length) : null;
-    return `- ${ref ? `Reference image ${ref}: ` : "(no reference image) "}${describe(p)}; ${WEAR[p.slot] ?? "worn naturally"}.`;
+    return `- ${ref ? `Reference image ${ref}: ` : "(no reference image) "}${describe(p)}; ${WEAR[p.slot] ?? "worn naturally"}.${p.detail ? ` Exactly as it really is: ${p.detail}` : ""}`;
   });
   const text = [
     `Create one photorealistic fashion catalog photograph of a complete outfit worn by an invisible ghost mannequin.`,
@@ -132,7 +136,7 @@ export async function lookPhoto(pieces: (Garment & { slot: Category })[]): Promi
     `Full-length, straight-on front view, centred, the whole outfit from the top of the collar to the shoes in frame, with margin around it.`,
     `The outfit is exactly these pieces, layered from the inside out (reference images are numbered in the order they are given, starting at 1):`,
     ...lines,
-    `Every piece that has a reference image must be that exact same item: same colour, fabric texture, pattern, cut, length and details. Pieces without a reference must look realistic and match their description.`,
+    `Every piece must be that exact same item, matching its reference image and its description: same colour, fabric texture, pattern, cut, length, pockets and details. Do not redesign or simplify any piece. Pieces without a reference must look realistic and match their description.`,
     `Do not add any garment, layer, accessory, jewellery, logo or text that is not listed. The layers overlap the way real clothes do when worn, with natural folds and drape and correct fit.`,
     `${LIGHT}; a soft shadow on the floor beneath the shoes. Background: ${BACKDROP}.`,
     `It must look like a real photograph from a premium fashion e-commerce site, not an illustration or a collage.`,

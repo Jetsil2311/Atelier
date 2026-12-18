@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { lookPhoto, type Garment } from "@/lib/ai/images";
 import { ImageQuotaError } from "@/lib/ai/images";
-import { dropPhoto, fail, imageGate, readPhoto, storePhoto } from "@/lib/ai/photos";
+import { dropPhoto, fail, garmentDescription, imageGate, readPhoto, storePhoto } from "@/lib/ai/photos";
 import type { Category, Fabric } from "@/lib/types";
 
 export const maxDuration = 120;
@@ -12,11 +12,11 @@ const Body = z.object({ outfitId: z.uuid() });
 
 interface Piece {
   slot: Category;
-  item: { id: string; category: Category; name: string; color_name: string; color_hex: string; fabric: Fabric; photo_original_path: string | null; photo_studio_path: string | null; studio_ai: boolean } | null;
+  item: { id: string; category: Category; name: string; color_name: string; color_hex: string; fabric: Fabric; photo_original_path: string | null; photo_studio_path: string | null; studio_ai: boolean; visual_desc: string | null; visual_desc_src: string | null } | null;
   wish: { id: string; category: Category; name: string; color_name: string; color_hex: string; fabric: Fabric } | null;
 }
 
-const COLS = "photo_path,outfit_items(slot,item:items(id,category,name,color_name,color_hex,fabric,photo_original_path,photo_studio_path,studio_ai),wish:wishlist(id,category,name,color_name,color_hex,fabric))";
+const COLS = "photo_path,outfit_items(slot,item:items(id,category,name,color_name,color_hex,fabric,photo_original_path,photo_studio_path,studio_ai,visual_desc,visual_desc_src),wish:wishlist(id,category,name,color_name,color_hex,fabric))";
 const signature = (ps: Piece[]) => ps.map((p) => `${p.slot}:${p.item?.id ?? p.wish?.id}`).sort().join("|");
 
 /** Crea la foto del look: las prendas puestas en un maniquí invisible, como foto de catálogo. */
@@ -41,7 +41,8 @@ export async function POST(req: NextRequest) {
           ?? (await readPhoto(supabase, p.item.photo_original_path))
           ?? (await readPhoto(supabase, p.item.photo_studio_path))
         : null;
-      return { slot: p.slot, category: g.category, name: g.name, colorName: g.color_name, colorHex: g.color_hex, fabric: g.fabric, ref };
+      const detail = p.item ? await garmentDescription(supabase, p.item) : null;
+      return { slot: p.slot, category: g.category, name: g.name, colorName: g.color_name, colorHex: g.color_hex, fabric: g.fabric, ref, detail };
     }));
     const jpg = await lookPhoto(pieces);
 

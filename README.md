@@ -78,6 +78,7 @@ lib/bible         versículo del día (RVR 1909)
 
 - **Prenda:** foto de estudio de la prenda sola, de frente, maniquí invisible y luz suave (`/api/ai/studio`). Se hace sola al guardar una prenda; también desde la ficha o, en lote de 10, desde el clóset.
 - **Look:** el conjunto completo en maniquí invisible con todas sus capas (`/api/ai/look`), con hasta 4 fotos de prendas como referencia. Se hace al guardar o editar un look; si cambian las piezas, la foto anterior se borra.
+- **Prompt:** mitad fijo (encuadre, maniquí invisible, luz y fondo) y mitad escrito por Gemini: al ver la foto original, Gemini describe la prenda con todo detalle (tipo, estampado, bolsas, botones, costuras) en `lib/ai/describe.ts`. La descripción se guarda en `items.visual_desc` y solo se rehace si cambia la foto (migración `0004_visual_description.sql`). Siempre se describe la foto real, nunca una generada. Sin `GEMINI_API_KEY` se usan solo los datos guardados.
 - **Proveedor:** Cloudflare Workers AI, FLUX.2 klein. El plan gratis da 10,000 neuronas al día (unas 50–90 fotos; se reinicia a las 00:00 UTC). Si se acaban, la app avisa y no cobra. Cloudflare no guarda las fotos que recibe.
 - Las fotos se guardan en el bucket privado `wardrobe` (`items/*-studio-ai-*`, `looks/*-ai-*`). Migración: `0003_generated_photos.sql`.
 

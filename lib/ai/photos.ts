@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { DEMO } from "@/lib/env";
 import { supabaseServer } from "@/lib/supabase/server";
 import { imagesConfigured } from "@/lib/ai/images";
+import { describeGarment } from "@/lib/ai/describe";
 
 /** Imágenes generadas al día por persona (prendas y looks juntos). Cloudflare da ~60–90 gratis al día para todos. */
 export const IMAGE_DAILY_LIMIT = Number(process.env.IMAGE_DAILY_LIMIT || 30);
@@ -49,4 +50,30 @@ export async function storePhoto(supabase: Sb, path: string, jpg: Buffer): Promi
 /** Borra una foto generada anterior; si falla no importa. */
 export async function dropPhoto(supabase: Sb, path: string | null) {
   if (path && path.includes("-ai-")) await supabase.storage.from("wardrobe").remove([path]).catch(() => undefined);
+}
+
+export interface DescItem {
+  id: string;
+  name: string;
+  photo_original_path: string | null;
+  photo_studio_path: string | null;
+  studio_ai: boolean;
+  visual_desc: string | null;
+  visual_desc_src: string | null;
+}
+
+/**
+ * La descripción visual de la prenda, hecha por Gemini a partir de su foto real (nunca de una generada,
+ * para que no se vaya alejando del original). Se guarda y solo se rehace si cambia la foto.
+ */
+export async function garmentDescription(supabase: Sb, it: DescItem): Promise<string | null> {
+  const src = it.photo_original_path ?? (it.studio_ai ? null : it.photo_studio_path);
+  if (!src) return null;
+  if (it.visual_desc && it.visual_desc_src === src) return it.visual_desc;
+  const photo = await readPhoto(supabase, src);
+  if (!photo) return it.visual_desc;
+  const desc = await describeGarment(photo, it.name);
+  if (!desc) return it.visual_desc;
+  await supabase.from("items").update({ visual_desc: desc, visual_desc_src: src }).eq("id", it.id);
+  return desc;
 }
