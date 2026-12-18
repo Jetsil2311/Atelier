@@ -128,7 +128,10 @@ export function TodayView({ data, weather: live }: { data: TodayData; weather: W
         closeSheet();
         const outfitId = await persist(outfit, outfit.saved);
         if (!outfitId) return;
-        setPlans((ps) => [...ps.filter((p) => p.day !== day), { day, outfitId, eventTitle: eventByDay.get(day) ?? null }]);
+        setPlans((ps) => {
+          const was = ps.find((p) => p.day === day);
+          return [...ps.filter((p) => p.day !== day), { day, outfitId, eventTitle: was?.eventTitle ?? null, eventKind: was?.eventKind ?? null }];
+        });
         const d = parseDay(day);
         toast(`Look puesto el ${["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][d.getDay()]}`);
         const r = await planOutfit({ day, outfitId });

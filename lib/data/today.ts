@@ -47,7 +47,7 @@ export async function loadToday(): Promise<TodayData> {
       .select(`id,title,mood,occasion,why,palette_name,saved,outfit_items(slot,position,item:items(${ITEM_COLS}),wish:wishlist(${WISH_COLS}))`)
       .order("created_at", { ascending: true })
       .returns<OutfitRow[]>(),
-    supabase.from("plans").select("day,outfit_id,event_title").gte("day", from).lte("day", to),
+    supabase.from("plans").select("day,outfit_id,event_title,event_kind").gte("day", from).lte("day", to),
     supabase.from("saved_verses").select("ref,version").eq("user_id", s.userId),
   ]);
   if (outfitsRes.error) console.error("[hoy] outfits", outfitsRes.error);
@@ -72,7 +72,7 @@ export async function loadToday(): Promise<TodayData> {
       slot: oi.slot, item: oi.item ? toItem(oi.item) : undefined, wish: oi.wish ? toWish(oi.wish) : undefined,
     })),
   }));
-  const plans: Plan[] = (plansRes.data ?? []).map((p) => ({ day: p.day, outfitId: p.outfit_id, eventTitle: p.event_title }));
+  const plans: Plan[] = (plansRes.data ?? []).map((p) => ({ day: p.day, outfitId: p.outfit_id, eventTitle: p.event_title, eventKind: p.event_kind }));
   return {
     demo: false,
     displayName: s.displayName,

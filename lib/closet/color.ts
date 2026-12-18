@@ -71,3 +71,28 @@ export function nameColor(hex: string): string {
 }
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Familias de color para filtrar el clóset: pocas y fáciles de reconocer. */
+export const COLOR_FAMILIES = [
+  { key: "neutros", label: "Neutros", hex: "#BDB7AF" },
+  { key: "tierra", label: "Tierra", hex: "#9A6B48" },
+  { key: "rojos", label: "Rojos", hex: "#A8424A" },
+  { key: "rosas", label: "Rosas", hex: "#DDA9B2" },
+  { key: "amarillos", label: "Amarillos", hex: "#E3C66A" },
+  { key: "verdes", label: "Verdes", hex: "#7D8F68" },
+  { key: "azules", label: "Azules", hex: "#5F7FA6" },
+  { key: "morados", label: "Morados", hex: "#8B6A9A" },
+] as const;
+export type ColorFamily = (typeof COLOR_FAMILIES)[number]["key"];
+
+export function colorFamily(hex: string): ColorFamily {
+  const n = nameColor(hex);
+  if (["negro", "blanco", "gris perla", "gris", "carbón", "crema", "marfil"].includes(n)) return "neutros";
+  if (["café", "camel", "terracota", "arena", "oliva"].includes(n)) return "tierra";
+  if (["rojo", "vino", "frambuesa"].includes(n)) return "rojos";
+  if (["rosa", "rosa palo", "durazno"].includes(n)) return "rosas";
+  if (["mantequilla", "mostaza", "verde limón"].includes(n)) return "amarillos";
+  if (["verde", "verde bosque", "salvia", "verde agua"].includes(n)) return "verdes";
+  if (["azul", "azul marino", "pizarra", "cielo", "turquesa", "índigo"].includes(n)) return "azules";
+  return "morados";
+}

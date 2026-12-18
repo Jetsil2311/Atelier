@@ -54,6 +54,8 @@ export interface Plan {
   day: string; // YYYY-MM-DD
   outfitId: string | null;
   eventTitle: string | null;
+  /** Una de OCCASIONS, para sugerir el look del día. */
+  eventKind: string | null;
 }
 
 export interface Prefs {

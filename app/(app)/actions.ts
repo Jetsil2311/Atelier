@@ -88,6 +88,36 @@ export async function planOutfit(input: unknown): Promise<Result> {
   return error ? fail(error.message) : { ok: true };
 }
 
+const DaySchema = z.object({
+  day: z.iso.date(),
+  outfitId: z.uuid().nullable().optional(),
+  eventTitle: z.string().trim().max(60).nullable().optional(),
+  eventKind: z.string().trim().max(20).nullable().optional(),
+});
+
+/** Guarda lo que cambió de un día del plan (look, evento o ambos). Si el día queda vacío, se borra. */
+export async function savePlanDay(input: unknown): Promise<Result> {
+  if (DEMO) return { ok: true };
+  const p = DaySchema.safeParse(input);
+  if (!p.success) return fail("Datos inválidos");
+  const s = await session();
+  if (!s) return fail("Sin sesión");
+  const { day, outfitId, eventTitle, eventKind } = p.data;
+  const row: Record<string, unknown> = { closet_id: s.closetId, day };
+  if (outfitId !== undefined) row.outfit_id = outfitId;
+  if (eventTitle !== undefined) row.event_title = eventTitle || null;
+  if (eventKind !== undefined) row.event_kind = eventKind || null;
+  const { data, error } = await s.supabase
+    .from("plans").upsert(row, { onConflict: "closet_id,day" })
+    .select("id,outfit_id,event_title,note").single();
+  if (error) return fail(error.message);
+  if (!data.outfit_id && !data.event_title && !data.note) {
+    const { error: e2 } = await s.supabase.from("plans").delete().eq("id", data.id);
+    if (e2) return fail(e2.message);
+  }
+  return { ok: true };
+}
+
 export async function signOut() {
   if (!DEMO) {
     const supabase = await supabaseServer();

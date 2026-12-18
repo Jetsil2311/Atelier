@@ -11,13 +11,20 @@ export const metadata: Metadata = {
   title: "Atelier · Guardarropa de Andrea",
   description: "Tu clóset, el clima y la palabra de hoy.",
   appleWebApp: { capable: true, title: "Atelier", statusBarStyle: "default" },
+  icons: {
+    icon: [{ url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#F2F0EC",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F2F0EC" },
+    { media: "(prefers-color-scheme: dark)", color: "#13161A" },
+  ],
 };
 
 // Aplica tema y tinte guardados antes de pintar, para no parpadear.

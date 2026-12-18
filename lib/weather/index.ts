@@ -22,6 +22,8 @@ export interface Weather {
   why: string;
   note: string;
   days: DayWx[];
+  /** Pronóstico largo (hasta 16 días) para el Plan. */
+  forecast: DayWx[];
 }
 
 const SNOW = [71, 73, 75, 77, 85, 86];
@@ -107,7 +109,7 @@ export async function getWeather(lat: number, lon: number): Promise<Weather> {
     `&current=temperature_2m,weather_code,wind_speed_10m` +
     `&hourly=temperature_2m,precipitation_probability` +
     `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
-    `&timezone=auto&forecast_days=8&wind_speed_unit=kmh`;
+    `&timezone=auto&forecast_days=16&wind_speed_unit=kmh`;
   try {
     const res = await fetch(url, { next: { revalidate: 900 }, signal: AbortSignal.timeout(6000) });
     if (!res.ok) throw new Error(`Open-Meteo ${res.status}`);
@@ -139,15 +141,16 @@ function fromOpenMeteo(d: OpenMeteo): Weather {
   const rainProb = d.daily.precipitation_probability_max[0] ?? 0;
   const wind = Math.round(d.current.wind_speed_10m);
   const now = Math.round(d.current.temperature_2m);
-  const days: DayWx[] = d.daily.time.slice(0, 7).map((date, i) => {
+  const forecast: DayWx[] = d.daily.time.map((date, i) => {
     const c = d.daily.weather_code[i]!, dhi = Math.round(d.daily.temperature_2m_max[i]!);
     return { date, wx: classify(c, dhi), icon: iconOf(c, dhi <= 18), hi: dhi, lo: Math.round(d.daily.temperature_2m_min[i]!), rainProb: d.daily.precipitation_probability_max[i] ?? 0 };
   });
+  const days = forecast.slice(0, 7);
   const base = { curve, hi, lo, rainProb, wind, wx, rainFrom: firstRain >= 0 ? firstRain + 6 : null };
   return {
     source: "live", now, wx, icon: iconOf(code, wx === "cold"), cond: condition(code, wx, now, hi),
     hi, lo, rainProb, wind, curve, nowIndex,
-    advice: advise(base), why: whyClause(base), note: NOTES[wx], days,
+    advice: advise(base), why: whyClause(base), note: NOTES[wx], days, forecast,
   };
 }
 
@@ -160,26 +163,49 @@ const SAMPLE: Record<Wx, { now: number; code: number; hi: number; lo: number; ra
   snow: { now: -1, code: 73, hi: 2, lo: -4, rain: 60, wind: 14, curve: [-4, -4, -3, -2, -1, 0, 1, 2, 2, 1, 0, -1, -2, -3, -3, -4, -4] },
 };
 
-export function sampleWeather(wx: Wx, days?: DayWx[]): Weather {
+export function sampleWeather(wx: Wx, days?: DayWx[], forecast?: DayWx[]): Weather {
   const s = SAMPLE[wx];
   const base = { curve: s.curve, hi: s.hi, lo: s.lo, rainProb: s.rain, wind: s.wind, wx, rainFrom: wx === "rain" ? 12 : null };
   return {
     source: "sample", now: s.now, wx, icon: iconOf(s.code, wx === "cold"), cond: condition(s.code, wx, s.now, s.hi),
     hi: s.hi, lo: s.lo, rainProb: s.rain, wind: s.wind, curve: s.curve, nowIndex: 1,
     advice: advise(base), why: whyClause(base), note: NOTES[wx],
-    days: days ?? sampleDays(),
+    days: days ?? sampleDays(7),
+    forecast: forecast ?? sampleDays(16),
   };
 }
 
-function sampleDays(): DayWx[] {
+function sampleDays(n: number): DayWx[] {
   const pattern: [Wx, WxIcon, number, number][] = [
     ["clear", "sun", 24, 8], ["clear", "sun", 25, 9], ["cloud", "cloud", 21, 9], ["clear", "sun", 23, 7],
     ["cloud", "cloud", 19, 8], ["clear", "sun", 24, 8], ["rain", "rain", 17, 10],
   ];
   const t = new Date();
-  return pattern.map(([wx, icon, hi, lo], i) => {
+  return Array.from({ length: n }, (_, i) => {
+    const [wx, icon, hi, lo] = pattern[i % pattern.length]!;
     const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i);
     const p = (n: number) => String(n).padStart(2, "0");
     return { date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, wx, icon, hi, lo, rainProb: wx === "rain" ? 70 : 10 };
   });
+}
+
+/** Frase corta para el "porque" de un look planeado (en futuro, termina en coma). */
+export function dayWhy(d: DayWx): string {
+  if (d.wx === "snow") return "va a nevar,";
+  if (d.wx === "rain") return "va a llover,";
+  if (d.wx === "cold" || d.hi <= 15) return "hará frío de verdad,";
+  if (d.hi - d.lo >= 14) return "amanecerá fresco y la tarde se calienta,";
+  if (d.wx === "cloud") return "el cielo estará gris,";
+  if (d.hi >= 29) return "hará calor,";
+  return "el día vendrá templado,";
+}
+
+/** Un nombre corto para el clima del día. */
+export function dayCond(d: DayWx): string {
+  if (d.icon === "storm") return "Tormenta";
+  if (d.wx === "snow") return "Nieve";
+  if (d.wx === "rain") return "Lluvia";
+  if (d.wx === "cloud") return "Nublado";
+  if (d.wx === "cold") return "Frío";
+  return d.hi >= 29 ? "Caluroso" : "Despejado";
 }

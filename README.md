@@ -64,8 +64,15 @@ lib/bible         versículo del día (RVR 1909)
 - En **Hoy**: "Nueva idea" pide un look sin guardar; elegir un ánimo sin looks también pide uno. Al guardarlo o planearlo se guarda en la base.
 - **Paletas:** se sugieren a partir de una prenda (`lib/closet/palette.ts`): primero tonos del clóset que combinan y, si faltan, tonos que la completan, cada uno con su tela. Desde una paleta se puede pedir un look.
 
+## Plan, app instalable y filtros (fase 4)
+
+- **Plan:** vista de semana (siete días desde hoy) y de mes (el anterior, este y los tres que siguen). Cada día tiene un look, un evento (tipo y nombre) y el clima. Si el clima no le queda al look, se avisa en la semana, en el mes (punto de color) y al elegir. Desde un día se puede elegir uno de los looks, pedir una sugerencia con el clima y la ocasión de ese día, o armar uno. Se guarda con `savePlanDay`; un día vacío se borra.
+- **Clima:** Open-Meteo da 16 días; los días más lejanos se planean sin pronóstico.
+- **App instalable:** `app/manifest.ts` y los íconos de `app/icons/[file]` (se generan en el build con `next/og`). En Ajustes, “Tenerla como app” explica cómo agregarla en iPhone o muestra el botón de instalar en Android. No hay service worker ni modo sin conexión: Chrome ya no lo exige para instalar y la app necesita internet para el clima y los datos.
+- **Prendas:** además del tipo, se filtran por familia de color, tela y temporada.
+
 ## Notas
 
 - **Versículos:** RVR 1909 es dominio público. Los textos de `lib/bible/rvr1909.ts` se transcribieron con ortografía modernizada; conviene cotejarlos con una edición confiable antes de regalar la app. NTV y RVR 1960 necesitan licencia; la interfaz ya las muestra como “no disponibles”.
 - **Accesibilidad:** contraste AA, foco visible, objetivos de 44 px, `prefers-reduced-motion` respeta un cuadro fijo, el ambiente se pausa fuera de pantalla.
-- Fase pendiente: 4 (Plan, PWA instalable y pulido). Los filtros de Prendas por color, tela y temporada quedan para el pulido.
+- Las cuatro fases están hechas. Falta probar con la base real los looks, paletas y el plan (en demo no se guarda nada) y, cuando haya clave, la IA de Gemini.

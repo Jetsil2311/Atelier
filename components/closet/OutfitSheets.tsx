@@ -101,8 +101,11 @@ export function OutfitSheet({ outfit, ctx }: { outfit: Outfit; ctx: LookCtx }) {
 
 export interface SuggestPreset { mood?: string | null; occasion?: string | null; palette?: Palette | null; mustInclude?: Item | null }
 
+/** Para pedir un look para un día del plan: en vez de solo guardarlo, se pone en ese día. */
+export interface SuggestUse { heading: string; label: string; run: (o: Outfit) => void }
+
 /** Pedir un look: ánimo, ocasión y paleta opcionales. Usa la IA si está configurada; si no, arma uno con reglas de color y clima. */
-export function SuggestSheet({ ctx, preset = {} }: { ctx: LookCtx; preset?: SuggestPreset }) {
+export function SuggestSheet({ ctx, preset = {}, use }: { ctx: LookCtx; preset?: SuggestPreset; use?: SuggestUse }) {
   const { toast, closeSheet, openSheet } = useApp();
   const [mood, setMood] = useState<string | null>(preset.mood ?? null);
   const [occasion, setOccasion] = useState<string | null>(preset.occasion ?? null);
@@ -126,15 +129,16 @@ export function SuggestSheet({ ctx, preset = {} }: { ctx: LookCtx; preset?: Sugg
     setStep("result");
   }
 
-  async function save() {
+  async function save(saved = true) {
     if (!look) return;
     setBusy(true);
-    const r = await createOutfit(outfitToInput(look, { saved: true, source: "ai" }));
+    const r = await createOutfit(outfitToInput(look, { saved, source: "ai" }));
     setBusy(false);
     if (!r.ok || !r.data) { toast(r.ok ? "No se pudo guardar" : r.error); return; }
-    ctx.onSaved({ ...look, id: r.data.id, saved: true });
-    toast("Look guardado en tu clóset");
+    const o = { ...look, id: r.data.id, saved };
+    ctx.onSaved(o);
     closeSheet();
+    if (use) use.run(o); else toast("Look guardado en tu clóset");
   }
 
   const adjust = () => look && openSheet(<OutfitBuilder items={ctx.items} wishes={ctx.wishes} initial={look} weather={ctx.weather} onSaved={ctx.onSaved} />, "Ajustar look");
@@ -157,7 +161,7 @@ export function SuggestSheet({ ctx, preset = {} }: { ctx: LookCtx; preset?: Sugg
         <h3>{look.title}</h3>
         <LookBody outfit={look} weatherWhy={ctx.weatherWhy} />
         <div className="actions">
-          <button className="link" onClick={save} disabled={busy}>{busy ? "Guardando…" : "Guardar look"}</button>
+          <button className="link" onClick={() => save(!use)} disabled={busy}>{busy ? "Guardando…" : use ? use.label : "Guardar look"}</button>
           <button className="link" onClick={() => ask()} disabled={busy}>Otra idea</button>
           <button className="link" onClick={adjust} disabled={busy}>Ajustar</button>
           <button className="link" onClick={() => setStep("ask")} disabled={busy}>Cambiar pedido</button>
@@ -169,7 +173,7 @@ export function SuggestSheet({ ctx, preset = {} }: { ctx: LookCtx; preset?: Sugg
   return (
     <>
       <p className="eyebrow">Sugerir un look</p>
-      <h3>¿Qué se te antoja hoy?</h3>
+      <h3>{use?.heading ?? "¿Qué se te antoja hoy?"}</h3>
       <p className="lead">Elige lo que quieras; lo demás lo decido con el clima y tu clóset.</p>
       <div className="gform">
         <div className="set">

@@ -20,7 +20,7 @@ export function demoToday(): TodayData {
     displayName: "Andrea",
     prefs: DEFAULT_PREFS,
     outfits,
-    plans: SAMPLE_PLANS.map((p) => ({ day: isoDay(addDays(today, p.offset)), outfitId: p.outfitId, eventTitle: p.eventTitle })),
+    plans: SAMPLE_PLANS.map((p) => ({ day: isoDay(addDays(today, p.offset)), outfitId: p.outfitId, eventTitle: p.eventTitle, eventKind: p.eventTitle })),
     savedVerseRefs: [],
   };
 }

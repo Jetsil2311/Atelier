@@ -5,6 +5,7 @@ import { resolveTheme } from "@/lib/context/theme";
 import type { Prefs } from "@/lib/types";
 import { updatePrefs } from "@/app/(app)/actions";
 import { Sheet } from "@/components/ui/Sheet";
+import { useInstallCapture } from "./Install";
 
 export interface Preview { dateKey: string; timeKey: "auto" | Phase; wx: "auto" | Wx }
 
@@ -48,6 +49,7 @@ export function AppProvider({ initialPrefs, demo, children }: { initialPrefs: Pr
   const [sheet, setSheet] = useState<{ content: ReactNode; label: string } | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const toastTimer = useRef(0);
+  useInstallCapture();
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 60_000);
@@ -68,7 +70,7 @@ export function AppProvider({ initialPrefs, demo, children }: { initialPrefs: Pr
     root.dataset.dark = String(dark);
     root.style.setProperty("--paper", paper);
     root.style.setProperty("--accent", accent);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", paper);
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", paper));
     try { localStorage.setItem("atelier:look", JSON.stringify({ dark, paper, accent, theme: prefs.theme })); } catch {}
   }, [ctx.season, ctx.event, dark, prefs.accent, prefs.neutral, prefs.theme]);
 

@@ -7,6 +7,7 @@ import { PREVIEW_DATES, PREVIEW_HOURS } from "@/lib/context";
 import { VERSIONS } from "@/lib/bible";
 import { DEFAULT_PREFS, type Prefs } from "@/lib/types";
 import { signOut } from "@/app/(app)/actions";
+import { InstallNote } from "./Install";
 
 function Seg<T extends string>({ label, value, options, onChange }: {
   label: string; value: T; options: { v: T; l: string; disabled?: boolean }[]; onChange: (v: T) => void;
@@ -95,6 +96,8 @@ export function SettingsSheet() {
           options={VERSIONS.map((v) => ({ v: v.id, l: v.label, disabled: !v.available }))} />
         <p className="small">La RVR 1909 es de dominio público. La NTV y la RVR 1960 requieren licencia para usarse dentro de una app; quedan listas para activarse si se consigue.</p>
       </div>
+
+      <InstallNote />
 
       <div className="set">
         <h4>Vista previa · fecha</h4>

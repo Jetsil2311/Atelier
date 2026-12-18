@@ -7,7 +7,9 @@ import { Flatlay, orderedPieces, pieceColor, pieceFabric } from "@/components/ga
 import { countUnlocks } from "@/lib/closet/unlocks";
 import { brief } from "@/lib/closet/outfit";
 import type { Weather } from "@/lib/weather";
-import { CATEGORIES, CATEGORY_LABEL, MOODS, type Category, type ClosetData, type Item, type Outfit, type Palette, type Wish } from "@/lib/types";
+import { CATEGORIES, CATEGORY_LABEL, FABRIC_LABEL, FABRICS, MOODS, SEASONS, SEASON_LABEL, type Category, type ClosetData, type Fabric, type Item, type Outfit, type Palette, type Season, type Wish } from "@/lib/types";
+import { COLOR_FAMILIES, colorFamily, type ColorFamily } from "@/lib/closet/color";
+import { seasonOf } from "@/lib/context";
 import { OutfitBuilder } from "./OutfitBuilder";
 import { OutfitSheet, PaletteStrip, SuggestSheet, type LookCtx, type SuggestPreset } from "./OutfitSheets";
 import { PaletteFromItemSheet, PaletteSheet } from "./PaletteSheets";
@@ -36,6 +38,10 @@ export function ClosetView({ data, weather }: { data: ClosetData; weather: Weath
   const [outfits, setOutfits] = useState(data.outfits);
   const [palettes, setPalettes] = useState(data.palettes);
   const [lookFilter, setLookFilter] = useState<string>("all");
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [color, setColor] = useState<ColorFamily | null>(null);
+  const [fabric, setFabric] = useState<Fabric | null>(null);
+  const [season, setSeason] = useState<Season | null>(null);
 
   const go = (v: View) => {
     setView(v);
@@ -47,7 +53,18 @@ export function ClosetView({ data, weather }: { data: ClosetData; weather: Weath
     for (const i of items) m.set(i.category, (m.get(i.category) ?? 0) + 1);
     return m;
   }, [items]);
-  const shown = filter === "all" ? items : items.filter((i) => i.category === filter);
+  const families = useMemo(() => new Map(items.map((i) => [i.id, colorFamily(i.colorHex)])), [items]);
+  const shown = items.filter((i) =>
+    (filter === "all" || i.category === filter) &&
+    (!color || families.get(i.id) === color) &&
+    (!fabric || i.fabric === fabric) &&
+    (!season || i.seasons.includes(season)));
+  const extra = [color, fabric, season].filter(Boolean).length;
+  const clearExtra = () => { setColor(null); setFabric(null); setSeason(null); };
+  const nowSeason = seasonOf(new Date().getMonth());
+  const presentFamilies = COLOR_FAMILIES.filter((c) => items.some((i) => families.get(i.id) === c.key));
+  const presentFabrics = FABRICS.filter((k) => items.some((i) => i.fabric === k));
+  const presentSeasons = SEASONS.filter((k) => items.some((i) => i.seasons.includes(k)));
 
   const addItem = () => openSheet(
     <AddItemSheet closetId={data.closetId} demo={data.demo} onSaved={(it) => setItems((xs) => [it, ...xs])} />,
@@ -120,7 +137,7 @@ export function ClosetView({ data, weather }: { data: ClosetData; weather: Weath
       {view === "prendas" && (
         <section aria-label="Prendas">
           <div className="sec-head mt">
-            <p className="eyebrow">{items.length} {items.length === 1 ? "prenda" : "prendas"}</p>
+            <p className="eyebrow">{shown.length === items.length ? `${items.length} ${items.length === 1 ? "prenda" : "prendas"}` : `${shown.length} de ${items.length}`}</p>
             <button className="link" onClick={addItem}>+ Agregar prenda</button>
           </div>
           <div className="chips filter" role="group" aria-label="Filtrar por tipo">
@@ -129,7 +146,46 @@ export function ClosetView({ data, weather }: { data: ClosetData; weather: Weath
               <button key={c} aria-pressed={filter === c} onClick={() => setFilter(c)}>{CATEGORY_LABEL[c]} · {counts.get(c)}</button>
             ))}
           </div>
-          {shown.length === 0 ? (
+          {items.length > 0 && (
+            <div className="more-filters">
+              <button className="link" aria-expanded={moreOpen} aria-controls="more-filters" onClick={() => setMoreOpen(!moreOpen)}>
+                {moreOpen ? "Menos filtros" : extra ? `Filtros · ${extra}` : "Color, tela y temporada"}
+              </button>
+              {extra > 0 && <button className="link" onClick={clearExtra}>Quitar filtros</button>}
+            </div>
+          )}
+          {moreOpen && (
+            <div id="more-filters" className="filters-panel">
+              <h4>Color</h4>
+              <div className="chips" role="group" aria-label="Filtrar por color">
+                {presentFamilies.map((c) => (
+                  <button key={c.key} aria-pressed={color === c.key} onClick={() => setColor(color === c.key ? null : c.key)}>
+                    <i className="dot" style={{ background: c.hex }} aria-hidden="true" />{c.label}
+                  </button>
+                ))}
+              </div>
+              <h4>Tela</h4>
+              <div className="chips" role="group" aria-label="Filtrar por tela">
+                {presentFabrics.map((k) => (
+                  <button key={k} aria-pressed={fabric === k} onClick={() => setFabric(fabric === k ? null : k)}>{FABRIC_LABEL[k]}</button>
+                ))}
+              </div>
+              <h4>Temporada</h4>
+              <div className="chips" role="group" aria-label="Filtrar por temporada">
+                {presentSeasons.map((k) => (
+                  <button key={k} aria-pressed={season === k} onClick={() => setSeason(season === k ? null : k)}>
+                    {SEASON_LABEL[k]}{k === nowSeason ? " · ahora" : ""}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {items.length > 0 && shown.length === 0 ? (
+            <div className="empty">
+              <p className="empty-look">Ninguna prenda con esos filtros.</p>
+              <button className="link" onClick={() => { clearExtra(); setFilter("all"); }}>Ver todo</button>
+            </div>
+          ) : shown.length === 0 ? (
             <div className="empty">
               <p className="empty-look">Tu clóset está esperando su primera prenda.</p>
               <button className="btn" onClick={addItem}>Agregar la primera</button>
