@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { Flatlay, pieceColor, pieceFabric, pieceName } from "@/components/garments/Flatlay";
+import { pieceColor, pieceFabric, pieceName } from "@/components/garments/Flatlay";
+import { LookImage } from "@/components/garments/LookImage";
 import { shade } from "@/components/garments/drawings";
 import { TEX } from "@/components/garments/texture";
 import { useApp } from "@/components/app/AppProvider";
@@ -67,7 +68,7 @@ export function PlanSheet({ outfit, days, plans, onPick }: {
           const date = parseDay(d.date);
           return (
             <button key={d.date} onClick={() => onPick(d.date)}>
-              <span className="th" aria-hidden="true">{current && <Flatlay outfit={current} compact />}</span>
+              <span className="th" aria-hidden="true">{current && <LookImage outfit={current} compact />}</span>
               <span className="pn">
                 <b>{WEEKDAYS[date.getDay()]} {date.getDate()}</b>
                 <span>

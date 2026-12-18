@@ -8,12 +8,14 @@ import { createItem } from "@/app/(app)/closet/actions";
 import type { GarmentDraft, Item } from "@/lib/types";
 import { EMPTY_DRAFT, GarmentForm, isComplete } from "./GarmentForm";
 import { GarmentThumb } from "./Thumb";
+import { useAutoStudioPhoto } from "@/components/garments/LookImage";
 
 type Step = "pick" | "working" | "review" | "saving";
 type Task = "wait" | "run" | "done" | "fail";
 
 export function AddItemSheet({ closetId, demo, onSaved }: { closetId: string; demo: boolean; onSaved: (item: Item) => void }) {
-  const { toast, closeSheet } = useApp();
+  const { toast, closeSheet, aiImages } = useApp();
+  const autoStudio = useAutoStudioPhoto();
   const [step, setStep] = useState<Step>("pick");
   const [prep, setPrep] = useState<Prepared | null>(null);
   const [studio, setStudio] = useState<{ blob: Blob; url: string } | null>(null);
@@ -82,8 +84,9 @@ export function AddItemSheet({ closetId, demo, onSaved }: { closetId: string; de
     onSaved({
       id: r.data.id, ...draft, photoUrl: studio ? URL.createObjectURL(studio.blob) : null, uses: 0, lastWorn: null,
     });
-    toast("Prenda guardada en tu clóset");
+    toast(aiImages ? "Prenda guardada. Su foto de estudio tarda un poco" : "Prenda guardada en tu clóset");
     closeSheet();
+    autoStudio(r.data.id);
   }
 
   const inputs = (
@@ -99,13 +102,13 @@ export function AddItemSheet({ closetId, demo, onSaved }: { closetId: string; de
         {inputs}
         <p className="eyebrow">Nueva prenda</p>
         <h3>Tómale una foto</h3>
-        <p className="lead">Extiéndela sobre la cama o cuélgala con buena luz. Yo leo qué es y le quito el fondo para que quede como de estudio; tú solo confirmas.</p>
+        <p className="lead">Extiéndela sobre la cama o cuélgala con buena luz. Yo leo qué es y {aiImages ? "le hago una foto de estudio: solo la prenda, de frente y con buena luz" : "le quito el fondo para que quede como de estudio"}; tú solo confirmas.</p>
         <div className="actions stack">
           <button className="btn" onClick={() => camera.current?.click()}>Tomar foto</button>
           <button className="link" onClick={() => gallery.current?.click()}>Elegir de la galería</button>
           <button className="link" onClick={() => { setPrep(null); setStep("review"); }}>Sin foto, la describo yo</button>
         </div>
-        <p className="small">La foto se guarda en privado: solo ustedes dos pueden verla. El fondo se quita aquí en el teléfono.</p>
+        <p className="small">La foto se guarda en privado: solo ustedes dos pueden verla.{aiImages ? " Para la foto de estudio se manda a Cloudflare, que no la guarda." : " El fondo se quita aquí en el teléfono."}</p>
       </>
     );
   }

@@ -22,6 +22,9 @@ Requiere Node 22.6 o más nuevo.
 | `NEXT_PUBLIC_DEMO` | `1` salta el acceso y usa datos de muestra |
 | `GEMINI_API_KEY` | **solo servidor**: leer prendas y sugerir looks con IA (Google AI Studio). Nunca con prefijo `NEXT_PUBLIC_` |
 | `GEMINI_MODEL` | opcional; por defecto `gemini-3.5-flash-lite` |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | **solo servidor**: fotos generadas (Workers AI). Sin las dos, los botones de foto no aparecen |
+| `CLOUDFLARE_IMAGE_MODEL` | opcional; por defecto `@cf/black-forest-labs/flux-2-klein-4b` |
+| `IMAGE_DAILY_LIMIT` | opcional; fotos por persona al día, por defecto 30 |
 
 ## Supabase
 
@@ -70,6 +73,13 @@ lib/bible         versículo del día (RVR 1909)
 - **Clima:** Open-Meteo da 16 días; los días más lejanos se planean sin pronóstico.
 - **App instalable:** `app/manifest.ts` y los íconos de `app/icons/[file]` (se generan en el build con `next/og`). En Ajustes, “Tenerla como app” explica cómo agregarla en iPhone o muestra el botón de instalar en Android. No hay service worker ni modo sin conexión: Chrome ya no lo exige para instalar y la app necesita internet para el clima y los datos.
 - **Prendas:** además del tipo, se filtran por familia de color, tela y temporada.
+
+## Fotos generadas
+
+- **Prenda:** foto de estudio de la prenda sola, de frente, maniquí invisible y luz suave (`/api/ai/studio`). Se hace sola al guardar una prenda; también desde la ficha o, en lote de 10, desde el clóset.
+- **Look:** el conjunto completo en maniquí invisible con todas sus capas (`/api/ai/look`), con hasta 4 fotos de prendas como referencia. Se hace al guardar o editar un look; si cambian las piezas, la foto anterior se borra.
+- **Proveedor:** Cloudflare Workers AI, FLUX.2 klein. El plan gratis da 10,000 neuronas al día (unas 50–90 fotos; se reinicia a las 00:00 UTC). Si se acaban, la app avisa y no cobra. Cloudflare no guarda las fotos que recibe.
+- Las fotos se guardan en el bucket privado `wardrobe` (`items/*-studio-ai-*`, `looks/*-ai-*`). Migración: `0003_generated_photos.sql`.
 
 ## Notas
 

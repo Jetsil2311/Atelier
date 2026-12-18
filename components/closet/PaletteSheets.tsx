@@ -98,7 +98,7 @@ export function PaletteFromItemSheet({ items, initial, onSaved }: { items: Item[
           {items.map((it) => (
             <li key={it.id}>
               <button className="cell" onClick={() => pick(it)}>
-                <span className="cell-img"><GarmentThumb category={it.category} colorHex={it.colorHex} fabric={it.fabric} photoUrl={it.photoUrl} label="" /></span>
+                <span className="cell-img"><GarmentThumb id={it.id} category={it.category} colorHex={it.colorHex} fabric={it.fabric} photoUrl={it.photoUrl} label="" /></span>
                 <span className="cell-meta">{it.name}</span>
               </button>
             </li>

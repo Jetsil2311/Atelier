@@ -7,7 +7,7 @@ import { demoToday } from "@/lib/demo/today";
 import { ITEM_COLS, WISH_COLS, rowToItem, rowToWish, type ItemRow, type WishRow } from "./rows";
 
 interface OutfitRow {
-  id: string; title: string; mood: string | null; occasion: string | null; why: string | null; palette_name: string | null; saved: boolean;
+  id: string; title: string; mood: string | null; occasion: string | null; why: string | null; palette_name: string | null; saved: boolean; photo_path: string | null;
   outfit_items: { slot: Category; position: number; item: ItemRow | null; wish: WishRow | null }[];
 }
 
@@ -44,7 +44,7 @@ export async function loadToday(): Promise<TodayData> {
   const [outfitsRes, plansRes, versesRes] = await Promise.all([
     supabase
       .from("outfits")
-      .select(`id,title,mood,occasion,why,palette_name,saved,outfit_items(slot,position,item:items(${ITEM_COLS}),wish:wishlist(${WISH_COLS}))`)
+      .select(`id,title,mood,occasion,why,palette_name,saved,photo_path,outfit_items(slot,position,item:items(${ITEM_COLS}),wish:wishlist(${WISH_COLS}))`)
       .order("created_at", { ascending: true })
       .returns<OutfitRow[]>(),
     supabase.from("plans").select("day,outfit_id,event_title,event_kind").gte("day", from).lte("day", to),
@@ -54,7 +54,10 @@ export async function loadToday(): Promise<TodayData> {
 
   const rows = outfitsRes.data ?? [];
   const itemIds = [...new Set(rows.flatMap((o) => o.outfit_items.map((oi) => oi.item?.id).filter((x): x is string => !!x)))];
-  const paths = [...new Set(rows.flatMap((o) => o.outfit_items.map((oi) => oi.item?.photo_studio_path).filter((x): x is string => !!x)))];
+  const paths = [...new Set([
+    ...rows.flatMap((o) => o.outfit_items.map((oi) => oi.item?.photo_studio_path)),
+    ...rows.map((o) => o.photo_path),
+  ].filter((x): x is string => !!x))];
 
   const [statsRes, signed] = await Promise.all([
     itemIds.length ? supabase.from("item_stats").select("item_id,uses,last_worn").in("item_id", itemIds) : Promise.resolve({ data: [] as { item_id: string; uses: number; last_worn: string | null }[] }),
@@ -68,6 +71,7 @@ export async function loadToday(): Promise<TodayData> {
 
   const outfits: Outfit[] = rows.map((o) => ({
     id: o.id, title: o.title, mood: o.mood, occasion: o.occasion, why: o.why, paletteName: o.palette_name, saved: o.saved,
+    photoUrl: o.photo_path ? urls.get(o.photo_path) ?? null : null,
     pieces: [...o.outfit_items].sort((a, b) => a.position - b.position).map((oi) => ({
       slot: oi.slot, item: oi.item ? toItem(oi.item) : undefined, wish: oi.wish ? toWish(oi.wish) : undefined,
     })),

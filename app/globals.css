@@ -385,3 +385,17 @@ ol, ul { list-style: none; }
 .filters-panel { margin-top: 6px; padding: 4px 0 18px; border-bottom: 1px solid var(--hair); }
 .filters-panel h4 { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; font-weight: 500; color: var(--ink-3); margin: 16px 0 10px; }
 .filters-panel .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+
+/* ---------- Fotos generadas ---------- */
+.look-img { position: relative; display: block; width: 100%; height: 100%; }
+.look-img > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.look-img.photo > img { width: 100%; height: 100%; aspect-ratio: 4 / 5; display: block; object-fit: cover; border-radius: 3px; }
+.cell-img:has(.look-img.photo), .dr-th:has(.look-img.photo), .th:has(.look-img.photo), .d-look:has(.look-img.photo) { padding: 0; overflow: hidden; }
+.look-img.busy > svg, .look-img.busy > img { animation: breathe 2.4s ease-in-out infinite; }
+.look-busy { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); white-space: nowrap; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); background: color-mix(in srgb, var(--paper) 86%, transparent); padding: 6px 12px; border-radius: 100px; backdrop-filter: blur(6px); }
+.look-preview:has(.look-img.photo) { padding: 0; overflow: hidden; }
+.flat:has(.look-img.photo) { margin: 14px 0 0; }
+.thumb-busy { position: absolute; inset: auto 6px 6px auto; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: breathe 1.6s ease-in-out infinite; }
+.cell-img, .ph { position: relative; }
+.cell-img .thumb-img { object-fit: cover; }
+.photo-note { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; margin-top: 8px; }

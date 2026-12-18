@@ -7,6 +7,8 @@ import { describe } from "@/lib/closet/suggest";
 import { isTemp, outfitToInput } from "@/lib/closet/outfit";
 import { CATEGORY_SHORT, MOODS, OCCASIONS, type Category, type Item, type Outfit, type Piece, type Wish, type WxBrief } from "@/lib/types";
 import { createOutfit, updateOutfit } from "@/app/(app)/closet/actions";
+import { useAutoLookPhoto } from "@/components/garments/LookImage";
+import { forgetPhoto } from "@/lib/ai/photoJobs";
 import { GarmentThumb } from "./Thumb";
 
 type Pick = { item?: Item; wish?: Wish };
@@ -22,6 +24,7 @@ export function OutfitBuilder({ items, wishes, initial, weather, onSaved }: {
   onSaved: (o: Outfit, replacedId?: string) => void;
 }) {
   const { toast, closeSheet } = useApp();
+  const autoLook = useAutoLookPhoto();
   const editing = initial && !isTemp(initial) ? initial : undefined;
   const [picks, setPicks] = useState<Partial<Record<Category, Pick>>>(() =>
     Object.fromEntries((initial?.pieces ?? []).map((p) => [p.slot, { item: p.item, wish: p.wish }])));
@@ -61,7 +64,11 @@ export function OutfitBuilder({ items, wishes, initial, weather, onSaved }: {
     setBusy(false);
     if (!r.ok) { toast(r.error); return; }
     const id = editing ? editing.id : (r.data as { id: string } | undefined)?.id ?? crypto.randomUUID();
-    onSaved({ ...o, id }, initial?.id);
+    const sig = (x: Outfit) => x.pieces.map((p) => `${p.slot}:${p.item?.id ?? p.wish?.id}`).sort().join("|");
+    const samePieces = !!editing && sig(editing) === sig(o);
+    if (editing && !samePieces) forgetPhoto("look", id);
+    onSaved({ ...o, id, photoUrl: samePieces ? editing.photoUrl : null }, initial?.id);
+    if (!samePieces) autoLook(id);
     toast(editing ? "Look actualizado" : "Look guardado en tu clóset");
     closeSheet();
   }
@@ -97,7 +104,7 @@ export function OutfitBuilder({ items, wishes, initial, weather, onSaved }: {
                   )}
                   {own.map((it) => (
                     <button key={it.id} className="pick-opt" aria-pressed={cur?.item?.id === it.id} aria-label={it.name} onClick={() => choose(slot, { item: it })}>
-                      <GarmentThumb category={it.category} colorHex={it.colorHex} fabric={it.fabric} photoUrl={it.photoUrl} label="" />
+                      <GarmentThumb id={it.id} category={it.category} colorHex={it.colorHex} fabric={it.fabric} photoUrl={it.photoUrl} label="" />
                     </button>
                   ))}
                   {dream.map((w) => (

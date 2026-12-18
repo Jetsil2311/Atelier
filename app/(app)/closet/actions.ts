@@ -209,10 +209,16 @@ export async function updateOutfit(id: unknown, input: unknown): Promise<Result>
   if (!s) return fail("Sin sesión");
   if (!(await checkPieces(s, p.data.pieces))) return fail("Alguna prenda ya no está en tu clóset");
   const o = p.data;
+  const { data: before } = await s.supabase.from("outfits").select("photo_path,outfit_items(slot,item_id,wish_id)").eq("id", i.data).single();
+  const sig = (ps: { slot: string; item_id?: string | null; wish_id?: string | null; itemId?: string; wishId?: string }[]) =>
+    ps.map((x) => `${x.slot}:${x.item_id ?? x.itemId ?? x.wish_id ?? x.wishId}`).sort().join("|");
+  // Si cambian las piezas, la foto del look ya no corresponde: se quita.
+  const piecesChanged = !before || sig(before.outfit_items ?? []) !== sig(o.pieces);
   const { error } = await s.supabase.from("outfits")
-    .update({ title: o.title, mood: o.mood, occasion: o.occasion, why: o.why, palette_name: o.paletteName, saved: o.saved })
+    .update({ title: o.title, mood: o.mood, occasion: o.occasion, why: o.why, palette_name: o.paletteName, saved: o.saved, ...(piecesChanged ? { photo_path: null } : {}) })
     .eq("id", i.data);
   if (error) return fail(error.message);
+  if (piecesChanged && before?.photo_path) await s.supabase.storage.from("wardrobe").remove([before.photo_path]).catch(() => undefined);
   // Las piezas se reemplazan completas: es más simple que comparar una por una.
   const { error: e1 } = await s.supabase.from("outfit_items").delete().eq("outfit_id", i.data);
   if (e1) return fail(e1.message);

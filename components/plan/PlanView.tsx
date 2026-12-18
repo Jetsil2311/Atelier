@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/components/app/AppProvider";
-import { Flatlay, orderedPieces, pieceColor } from "@/components/garments/Flatlay";
+import { orderedPieces, pieceColor } from "@/components/garments/Flatlay";
+import { LookImage } from "@/components/garments/LookImage";
 import { WxGlyph } from "@/components/ui/icons";
 import { OutfitBuilder } from "@/components/closet/OutfitBuilder";
 import { SuggestSheet, type LookCtx } from "@/components/closet/OutfitSheets";
@@ -191,7 +192,7 @@ export function PlanView({ closet, plans: initialPlans, range, weather }: {
                       <span className={`dr-look${look ? "" : " none"}`}>{look ? look.title : day < todayIso ? "Sin look" : "Elegir look"}</span>
                       {warn && <span className="warn-line">{warn}</span>}
                     </span>
-                    <span className="dr-th" aria-hidden="true">{look ? <Flatlay outfit={look} compact /> : <span className="plus">+</span>}</span>
+                    <span className="dr-th" aria-hidden="true">{look ? <LookImage outfit={look} compact /> : <span className="plus">+</span>}</span>
                   </button>
                 </li>
               );

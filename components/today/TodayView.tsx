@@ -4,7 +4,8 @@ import { useCallback, useMemo, useState } from "react";
 import { Ambience } from "@/components/ambience/Ambience";
 import { useApp } from "@/components/app/AppProvider";
 import { SettingsSheet } from "@/components/app/SettingsSheet";
-import { Flatlay, orderedPieces, pieceFabric, pieceName } from "@/components/garments/Flatlay";
+import { orderedPieces, pieceFabric, pieceName } from "@/components/garments/Flatlay";
+import { LookImage, LookPhotoButton } from "@/components/garments/LookImage";
 import { PaletteStrip } from "@/components/closet/OutfitSheets";
 import { lookIds, requestOutfit, toOutfit } from "@/lib/ai/client";
 import { brief, fullWhy, isTemp, outfitToInput } from "@/lib/closet/outfit";
@@ -224,7 +225,7 @@ export function TodayView({ data, weather: live }: { data: TodayData; weather: W
         ) : (
           <>
             <div className={`flat${fading ? " out" : ""}`}>
-              <Flatlay outfit={outfit} onPiece={openPiece} />
+              <LookImage outfit={outfit} onPiece={openPiece} />
             </div>
             <ol className="legend">
               {orderedPieces(outfit).map((p, i) => {
@@ -248,6 +249,7 @@ export function TodayView({ data, weather: live }: { data: TodayData; weather: W
               <button className="link" onClick={() => newIdea()} disabled={asking}>{asking ? "Pensando…" : "Nueva idea"}</button>
               <button className="link" aria-pressed={outfit.saved} onClick={toggleSaved}>{outfit.saved ? "Guardado" : "Guardar"}</button>
               <button className="link" onClick={openPlan}>Planear</button>
+              <LookPhotoButton outfit={outfit} />
             </div>
             <div className="palette">
               <p className="eyebrow">Paleta de hoy</p>
@@ -275,7 +277,7 @@ export function TodayView({ data, weather: live }: { data: TodayData; weather: W
                 <span className="d-name">{i === 0 ? "hoy" : WEEKDAYS_SHORT[date.getDay()]}</span>
                 <span className="d-num">{date.getDate()}</span>
                 <span className="d-wx"><WxGlyph kind={d.icon} size={15} sw={1.2} />{d.hi}°</span>
-                {look ? <span className="d-look"><Flatlay outfit={look} compact /></span> : <span className="d-empty">+</span>}
+                {look ? <span className="d-look"><LookImage outfit={look} compact /></span> : <span className="d-empty">+</span>}
                 <span className="d-ev">{ev ?? ""}</span>
               </button>
             );

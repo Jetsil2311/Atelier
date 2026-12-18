@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useApp } from "@/components/app/AppProvider";
-import { Flatlay } from "@/components/garments/Flatlay";
+import { LookImage } from "@/components/garments/LookImage";
 import { WxGlyph } from "@/components/ui/icons";
 import { MONTHS, WEEKDAYS, capitalize } from "@/lib/context";
 import { parseDay, weatherWarning } from "@/lib/format";
@@ -62,7 +62,7 @@ export function DaySheet({ day, todayIso, wx, plan, look, actions }: {
 
       {look ? (
         <>
-          <div className="look-preview"><Flatlay outfit={look} /></div>
+          <div className="look-preview"><LookImage outfit={look} /></div>
           <p className="day-look"><b>{look.title}</b>{look.mood ? <span> · {look.mood}</span> : null}</p>
           {warn && <p className="warn-line">{warn}</p>}
           <div className="actions">
@@ -123,7 +123,7 @@ export function LookPickSheet({ day, todayIso, wx, outfits, current, onPick }: {
             const warn = wx ? weatherWarning(o, wx) : null;
             return (
               <button key={o.id} aria-pressed={o.id === current} onClick={() => onPick(o.id)}>
-                <span className="th" aria-hidden="true"><Flatlay outfit={o} compact /></span>
+                <span className="th" aria-hidden="true"><LookImage outfit={o} compact /></span>
                 <span className="pn">
                   <b>{o.title}</b>
                   <span>

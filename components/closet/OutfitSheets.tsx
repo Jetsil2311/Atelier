@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useApp } from "@/components/app/AppProvider";
 import { Flatlay, orderedPieces, pieceColor, pieceFabric, pieceName } from "@/components/garments/Flatlay";
+import { LookImage, LookPhotoButton } from "@/components/garments/LookImage";
 import { TEX } from "@/components/garments/texture";
 import { requestOutfit, toOutfit, lookIds } from "@/lib/ai/client";
 import { fullWhy, outfitToInput } from "@/lib/closet/outfit";
@@ -35,7 +36,7 @@ function LookBody({ outfit, weatherWhy }: { outfit: Outfit; weatherWhy: string }
   const fabrics = [...new Set(outfit.pieces.map((p) => FABRIC_LABEL[pieceFabric(p)]))];
   return (
     <>
-      <div className="look-preview"><Flatlay outfit={outfit} /></div>
+      <div className="look-preview"><LookImage outfit={outfit} /></div>
       {why && <p className="lead">{why}</p>}
       <ol className="legend in-sheet">
         {orderedPieces(outfit).map((p, i) => (
@@ -91,6 +92,7 @@ export function OutfitSheet({ outfit, ctx }: { outfit: Outfit; ctx: LookCtx }) {
       ) : (
         <div className="actions">
           <button className="link" aria-pressed={cur.saved} onClick={toggleSaved}>{cur.saved ? "Guardado" : "Guardar"}</button>
+          <LookPhotoButton outfit={cur} />
           <button className="link" onClick={edit}>Editar</button>
           <button className="link" onClick={() => setConfirm(true)}>Borrar</button>
         </div>

@@ -6,6 +6,7 @@ import { FABRIC_LABEL, SEASON_LABEL, CATEGORY_SHORT, type GarmentDraft, type Ite
 import { archiveItem, updateItem } from "@/app/(app)/closet/actions";
 import { GarmentForm, isComplete } from "./GarmentForm";
 import { GarmentThumb } from "./Thumb";
+import { startPhoto, usePhotoJobs } from "@/lib/ai/photoJobs";
 
 export function ItemSheet({ item, outfits, onChange, onRemove, onPalette, onLook, onOpenLook }: {
   item: Item;
@@ -17,11 +18,18 @@ export function ItemSheet({ item, outfits, onChange, onRemove, onPalette, onLook
   onOpenLook: (o: Outfit) => void;
 }) {
   const inLooks = outfits.filter((o) => o.pieces.some((p) => p.item?.id === item.id));
-  const { toast, closeSheet } = useApp();
+  const { toast, closeSheet, aiImages } = useApp();
+  const jobs = usePhotoJobs();
+  const making = jobs.busy("item", item.id);
+  function makePhoto() {
+    toast("Creando la foto de estudio; tarda cerca de un minuto");
+    startPhoto("item", item.id, (err) => toast(err ?? "La foto de estudio está lista"));
+  }
   const [mode, setMode] = useState<"view" | "edit" | "confirm">("view");
   const [draft, setDraft] = useState<GarmentDraft>(item);
   const [busy, setBusy] = useState(false);
   const [cur, setCur] = useState(item);
+  const hasAi = cur.studioAi || jobs.fresh("item", item.id);
 
   async function save() {
     if (!isComplete(draft)) { toast("Falta el nombre o el color"); return; }
@@ -49,7 +57,7 @@ export function ItemSheet({ item, outfits, onChange, onRemove, onPalette, onLook
       <p className="eyebrow">{CATEGORY_SHORT[cur.category]}</p>
       <h3>{cur.name}</h3>
       <div className="studio">
-        <GarmentThumb category={cur.category} colorHex={cur.colorHex} fabric={cur.fabric} photoUrl={cur.photoUrl} label={cur.name} />
+        <GarmentThumb id={item.id} category={cur.category} colorHex={cur.colorHex} fabric={cur.fabric} photoUrl={cur.photoUrl} label={cur.name} />
       </div>
       {mode === "edit" ? (
         <>
@@ -88,6 +96,7 @@ export function ItemSheet({ item, outfits, onChange, onRemove, onPalette, onLook
             <div className="actions">
               <button className="link" onClick={() => onLook(cur)}>Pedir un look con ella</button>
               <button className="link" onClick={() => onPalette(cur)}>Sugerir paleta</button>
+              {aiImages && <button className="link" onClick={makePhoto} disabled={making}>{making ? "Creando foto…" : hasAi ? "Otra foto de estudio" : "Foto de estudio"}</button>}
               <button className="link" onClick={() => setMode("edit")}>Editar</button>
               <button className="link" onClick={() => setMode("confirm")}>Quitar del clóset</button>
             </div>

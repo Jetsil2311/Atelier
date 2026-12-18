@@ -15,6 +15,8 @@ export interface Item {
   warmth: number;
   formality: number;
   photoUrl: string | null;
+  /** La foto de estudio fue generada con IA (no solo recortada). */
+  studioAi?: boolean;
   uses: number;
   lastWorn: string | null; // YYYY-MM-DD
 }
@@ -48,6 +50,8 @@ export interface Outfit {
   paletteName: string | null;
   saved: boolean;
   pieces: Piece[];
+  /** Foto del look en maniquí invisible, si ya se creó. */
+  photoUrl?: string | null;
 }
 
 export interface Plan {

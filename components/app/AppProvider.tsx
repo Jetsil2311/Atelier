@@ -11,6 +11,8 @@ export interface Preview { dateKey: string; timeKey: "auto" | Phase; wx: "auto" 
 
 interface AppState {
   demo: boolean;
+  /** Se pueden crear fotos con IA (hay clave en el servidor). */
+  aiImages: boolean;
   prefs: Prefs;
   setPrefs: (p: Partial<Prefs>) => void;
   preview: Preview;
@@ -39,7 +41,7 @@ function computeCtx(now: Date, preview: Preview): DayContext {
   return { date, hour, season: seasonOf(date.getMonth()), event: eventOf(date), phase: phaseOf(hour) };
 }
 
-export function AppProvider({ initialPrefs, demo, children }: { initialPrefs: Prefs; demo: boolean; children: ReactNode }) {
+export function AppProvider({ initialPrefs, demo, aiImages = false, children }: { initialPrefs: Prefs; demo: boolean; aiImages?: boolean; children: ReactNode }) {
   const [prefs, setPrefsState] = useState(initialPrefs);
   const [preview, setPreviewState] = useState<Preview>({ dateKey: "auto", timeKey: "auto", wx: "auto" });
   const [now, setNow] = useState(() => new Date());
@@ -91,7 +93,7 @@ export function AppProvider({ initialPrefs, demo, children }: { initialPrefs: Pr
   const openSheet = useCallback((content: ReactNode, label: string) => { setSheet({ content, label }); setSheetOpen(true); }, []);
   const closeSheet = useCallback(() => setSheetOpen(false), []);
 
-  const value: AppState = { demo, prefs, setPrefs, preview, setPreview, ctx, dark, toast, openSheet, closeSheet };
+  const value: AppState = { demo, aiImages, prefs, setPrefs, preview, setPreview, ctx, dark, toast, openSheet, closeSheet };
 
   return (
     <Ctx.Provider value={value}>

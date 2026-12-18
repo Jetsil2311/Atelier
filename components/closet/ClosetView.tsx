@@ -3,7 +3,9 @@ import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/components/app/AppProvider";
 import { TEX } from "@/components/garments/texture";
-import { Flatlay, orderedPieces, pieceColor, pieceFabric } from "@/components/garments/Flatlay";
+import { orderedPieces, pieceColor, pieceFabric } from "@/components/garments/Flatlay";
+import { LookImage, useBatchPhotos } from "@/components/garments/LookImage";
+import { usePhotoJobs } from "@/lib/ai/photoJobs";
 import { countUnlocks } from "@/lib/closet/unlocks";
 import { brief } from "@/lib/closet/outfit";
 import type { Weather } from "@/lib/weather";
@@ -27,12 +29,17 @@ const VIEWS = [
 type View = (typeof VIEWS)[number]["key"];
 
 export function ClosetView({ data, weather }: { data: ClosetData; weather: Weather }) {
-  const { openSheet } = useApp();
+  const { openSheet, aiImages } = useApp();
+  const jobs = usePhotoJobs();
+  const batchPhotos = useBatchPhotos();
   const router = useRouter();
   const params = useSearchParams();
   const initial = (VIEWS.find((v) => v.key === params.get("vista"))?.key ?? "prendas") as View;
   const [view, setView] = useState<View>(initial);
   const [items, setItems] = useState(data.items);
+  // Prendas que aún no tienen foto de estudio hecha con IA (y no se está haciendo).
+  const noStudio = aiImages ? items.filter((it) => !it.studioAi && !jobs.fresh("item", it.id) && !jobs.busy("item", it.id)) : [];
+  const making = aiImages ? items.filter((it) => jobs.busy("item", it.id)).length : 0;
   const [wishes, setWishes] = useState(data.wishes);
   const [filter, setFilter] = useState<Category | "all">("all");
   const [outfits, setOutfits] = useState(data.outfits);
@@ -154,6 +161,15 @@ export function ClosetView({ data, weather }: { data: ClosetData; weather: Weath
               {extra > 0 && <button className="link" onClick={clearExtra}>Quitar filtros</button>}
             </div>
           )}
+          {(noStudio.length > 0 || making > 0) && (
+            <p className="photo-note">
+              {making > 0
+                ? `Creando ${making === 1 ? "1 foto" : `${making} fotos`} de estudio…`
+                : <button className="link" onClick={() => batchPhotos("item", noStudio.slice(0, 10).map((it) => it.id))}>
+                    {noStudio.length === 1 ? "Hacer la foto de estudio de 1 prenda" : `Hacer fotos de estudio · ${Math.min(noStudio.length, 10)} de ${noStudio.length}`}
+                  </button>}
+            </p>
+          )}
           {moreOpen && (
             <div id="more-filters" className="filters-panel">
               <h4>Color</h4>
@@ -195,7 +211,7 @@ export function ClosetView({ data, weather }: { data: ClosetData; weather: Weath
               {shown.map((it, i) => (
                 <li key={it.id} className="rise" style={{ ["--i" as string]: Math.min(i, 8) }}>
                   <button className="cell" onClick={() => openItem(it)}>
-                    <span className="cell-img"><GarmentThumb category={it.category} colorHex={it.colorHex} fabric={it.fabric} photoUrl={it.photoUrl} label="" /></span>
+                    <span className="cell-img"><GarmentThumb id={it.id} category={it.category} colorHex={it.colorHex} fabric={it.fabric} photoUrl={it.photoUrl} label="" /></span>
                     <span className="cell-name">{it.name}</span>
                     <span className="cell-meta">{it.uses === 0 ? "Sin estrenar" : it.uses === 1 ? "Usada 1 vez" : `Usada ${it.uses} veces`}</span>
                   </button>
@@ -232,7 +248,7 @@ export function ClosetView({ data, weather }: { data: ClosetData; weather: Weath
               {shownLooks.map((o, i) => (
                 <li key={o.id} className="rise" style={{ ["--i" as string]: Math.min(i, 8) }}>
                   <button className="cell" onClick={() => openLook(o)}>
-                    <span className="cell-img tall"><Flatlay outfit={o} compact /></span>
+                    <span className="cell-img tall"><LookImage outfit={o} compact /></span>
                     <span className="cell-name">{o.title}</span>
                     <span className="cell-meta">{[o.mood, o.occasion].filter(Boolean).join(" · ")}{o.saved ? " · guardado" : ""}</span>
                   </button>
